@@ -1,10 +1,13 @@
 /result
 /result-*
 /.direnv/
+/.cache/
 /build/
 /build-*/
 /logs/
 /run/
 *.o
 *.a
+core
+core.*
 compile_commands.json
