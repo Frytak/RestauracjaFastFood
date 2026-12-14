@@ -1,5 +1,5 @@
 {
-  description = "Procesowo-wątkowa symulacja restauracji fast food (projekt SO).";
+  description = "Process and thread-based fast food restaurant simulation (OS project).";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -39,34 +39,73 @@
           ...
         }:
         let
-          name = "restauracja";
+          name = "restaurant";
           src = ./.;
+
+          mkPackage =
+            {
+              buildType ? "Release",
+              extraCmakeFlags ? [ ],
+              dontStrip ? false,
+            }:
+            pkgs.stdenv.mkDerivation {
+              pname = name;
+              version = "0.1.0";
+              inherit src dontStrip;
+
+              nativeBuildInputs = with pkgs; [
+                cmake
+                ninja
+                pkg-config
+              ];
+
+              hardeningDisable = pkgs.lib.optionals (buildType == "Debug") [ "fortify" ];
+
+              cmakeFlags = [
+                (pkgs.lib.cmakeFeature "CMAKE_BUILD_TYPE" buildType)
+              ]
+              ++ extraCmakeFlags;
+
+              meta = {
+                description = "Process and thread-based fast food restaurant simulation";
+                mainProgram = "manager";
+                platforms = pkgs.lib.platforms.linux;
+              };
+            };
         in
         {
-          packages.default = pkgs.stdenv.mkDerivation {
-            pname = name;
-            version = "0.1.0";
-            inherit src;
-
-            nativeBuildInputs = with pkgs; [
-              cmake
-              ninja
-              pkg-config
-            ];
-
-            cmakeFlags = [ (pkgs.lib.cmakeFeature "CMAKE_BUILD_TYPE" "Release") ];
-
-            meta = {
-              description = "Symulacja restauracji fast food na procesach i wątkach";
-              mainProgram = "kierownik";
-              platforms = pkgs.lib.platforms.linux;
+          packages = {
+            default = mkPackage { };
+            debug = mkPackage {
+              buildType = "Debug";
+              dontStrip = true;
+            };
+            asan = mkPackage {
+              buildType = "Debug";
+              dontStrip = true;
+              extraCmakeFlags = [
+                (pkgs.lib.cmakeFeature "CMAKE_CXX_FLAGS" "-fsanitize=address,undefined -fno-omit-frame-pointer")
+                (pkgs.lib.cmakeFeature "CMAKE_EXE_LINKER_FLAGS" "-fsanitize=address,undefined")
+              ];
             };
           };
 
-          apps.default = {
-            type = "app";
-            program = "${self'.packages.default}/bin/kierownik";
-            meta.description = "Uruchom symulację restauracji (rola kierownika)";
+          apps = {
+            default = {
+              type = "app";
+              program = "${self'.packages.default}/bin/manager";
+              meta.description = "Run the restaurant simulation (manager process)";
+            };
+            debug = {
+              type = "app";
+              program = "${self'.packages.debug}/bin/manager";
+              meta.description = "Run the restaurant simulation in Debug mode";
+            };
+            asan = {
+              type = "app";
+              program = "${self'.packages.asan}/bin/manager";
+              meta.description = "Run the restaurant simulation with ASan and UBSan";
+            };
           };
 
           devShells.default = pkgs.mkShell {
@@ -93,6 +132,7 @@
             # The artifact must at least build; `nix flake check` must never
             # pass on a project that does not.
             default = self'.packages.default;
+            debug = self'.packages.debug;
 
             # A `tests` check (ctest in a runCommand) comes once tests/ has
             # something to run.
