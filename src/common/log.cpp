@@ -1,4 +1,5 @@
 #include "restaurant/log.hpp"
+#include "restaurant/time.hpp"
 #include <cerrno>
 #include <climits>
 #include <cstdio>
@@ -6,18 +7,26 @@
 
 namespace {
 std::string g_role = "NIEZNANY";
-// TODO: pointer to the shared memory with the current time of the simulation
+const sim_time::SimulationClock *g_sim_clock = nullptr;
 } // namespace
 
 namespace logger {
-void init(const std::string &role) { g_role = role; }
+void init(const std::string &role, const sim_time::SimulationClock *clock) {
+    g_role = role;
+    g_sim_clock = clock;
+}
 
 void log(LEVEL level, const std::string &message) {
     char out[PIPE_BUF];
 
+    char formatted_time[6] = "--:--";
+    if (g_sim_clock != nullptr) {
+        sim_time::format_time(sim_time::current_minute(*g_sim_clock), formatted_time,
+                              sizeof(formatted_time));
+    }
+
     // [time][level][role][pid]: message
-    int len = std::snprintf(out, sizeof(out), "[%s][%s][%s][%d]: %s\n",
-                            "--:--", // TODO
+    int len = std::snprintf(out, sizeof(out), "[%s][%s][%s][%d]: %s\n", formatted_time,
                             logger::to_string(level), g_role.c_str(), getpid(), message.c_str());
 
     if (len < 0)

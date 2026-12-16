@@ -14,7 +14,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Each program gets its own add_executable here. Shared code from src/common/
 # becomes a static library linked into all of them.
-add_library(common STATIC src/common/log.cpp)
+add_library(common STATIC src/common/log.cpp src/common/time.cpp)
 target_include_directories(common PUBLIC include)
 target_compile_options(common PRIVATE -Wall -Wextra -Wpedantic)
 

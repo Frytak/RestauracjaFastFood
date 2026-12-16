@@ -1,5 +1,6 @@
 #pragma once
 
+#include "restaurant/time.hpp"
 #include <string>
 
 namespace logger {
@@ -25,7 +26,7 @@ constexpr const char *to_string(LEVEL level) {
 }
 
 // Initialize the logger once with the role of a process
-void init(const std::string &role);
+void init(const std::string &role, const sim_time::SimulationClock *clock = nullptr);
 
 // Formats the message with the provided log level and sends it to the
 // logger in the following format:
